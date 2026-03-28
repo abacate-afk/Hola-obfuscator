@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Hola Obfuscator</title>
+<style>
+body {
+    background:#0f0f0f;
+    color:#fff;
+    font-family:monospace;
+    padding:20px;
+}
+textarea {
+    width:100%;
+    height:200px;
+    background:#1a1a1a;
+    color:#0f0;
+    border:none;
+    padding:10px;
+}
+button {
+    margin-top:10px;
+    padding:10px;
+    background:#00ff88;
+    border:none;
+    cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<h1>Hola Obfuscator</h1>
+
+<p>Input Lua:</p>
+<textarea id="input"></textarea>
+
+<button onclick="obfuscate()">Obfuscar</button>
+
+<p>Output:</p>
+<textarea id="output"></textarea>
+
+<script>
+function randomName(len){
+    const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    let name = "";
+    for(let i=0;i<len;i++){
+        name += chars[Math.floor(Math.random()*chars.length)];
+    }
+    return name;
+}
+
+function encodeString(str){
+    let out = "";
+    for(let i=0;i<str.length;i++){
+        out += "\\" + str.charCodeAt(i);
+    }
+    return out;
+}
+
+function obfuscate(){
+    let code = document.getElementById("input").value;
+
+    // renomear variáveis simples
+    let vars = {};
+    code = code.replace(/local\s+(\w+)/g, function(_, v){
+        let n = randomName(8);
+        vars[v] = n;
+        return "local " + n;
+    });
+
+    for(let k in vars){
+        let regex = new RegExp("\\b"+k+"\\b","g");
+        code = code.replace(regex, vars[k]);
+    }
+
+    // codificar strings
+    code = code.replace(/"(.*?)"/g, function(_, str){
+        return "\"" + encodeString(str) + "\"";
+    });
+
+    // junk
+    let junk = "";
+    for(let i=0;i<5;i++){
+        junk += "local " + randomName(6) + "=" + Math.floor(Math.random()*9999) + ";";
+    }
+
+    let final = junk + "loadstring(\"" + encodeString(code) + "\")()";
+
+    document.getElementById("output").value = final;
+}
+</script>
+
+</body>
+</html>
